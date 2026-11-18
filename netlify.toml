@@ -33,3 +33,10 @@
   to = "/index.html"
   status = 404
   force = true
+
+# Endereço antigo → endereço oficial (mantém o caminho e o ?convite=…)
+[[redirects]]
+  from = "https://otamarket.netlify.app/*"
+  to = "https://otamarket.com.br/:splat"
+  status = 301
+  force = true
