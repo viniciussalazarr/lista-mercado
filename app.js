@@ -517,6 +517,7 @@ function render(){
   $("nCasa").textContent = items.length;
   $("nMerc").textContent = needs.length;
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+  document.body.dataset.tab = tab; document.body.dataset.pview = pview;
   const sub = $("sub"), prog = $("progWrap");
   $("addForm").querySelector("button").style.display = tab==="precos" ? "none" : "";
   if (tab==="precos"){ prog.style.display = "none"; renderPrecos(); return; }

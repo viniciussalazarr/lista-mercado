@@ -243,3 +243,52 @@
   .toast{bottom:calc(96px + var(--selo))}
   /* selo do Netlify centralizado embaixo (a parte visível dele tem ~186px, a partir de 3px) */
   #nl-badge-frame{right:auto!important;left:calc(50% - 96px)!important}
+
+  /* ===================== computador / telas grandes ===================== */
+  @media (min-width: 900px){
+    body{padding-bottom:calc(96px + var(--selo))}
+    .wrap{max-width:1180px;padding:0 28px}
+    header{padding-top:22px}
+    h1{font-size:28px}
+    .tabs{max-width:560px}
+    .addbar{max-width:560px}
+    .hint,.chips{max-width:1180px}
+    /* listas em colunas (Em casa / Mercado / Últimos preços) */
+    #list{columns:3 320px;column-gap:18px}
+    #list > *{break-inside:avoid}
+    #list .cat{display:inline-block;width:100%;margin-top:0;margin-bottom:16px}
+    #list > .lead,#list > .empty,#list > .allset,#list > .addrow,#list > .note,#list > .box2,#list > .cart,#list > .kpis{column-span:all}
+    #list > .lead{margin-bottom:14px}
+    #list > .box2{margin-bottom:16px}
+    .cart .cat{max-width:none}
+    /* sugestões ocupam a largura toda */
+    .sug-row{gap:8px}
+    /* compras: cartões em 2 colunas */
+    body[data-tab="precos"][data-pview="compras"] #list{columns:2 420px}
+    body[data-tab="precos"][data-pview="compras"] #list .cp{display:inline-block;width:100%;margin-top:0;margin-bottom:16px}
+    /* relatório: indicadores numa linha e quadros lado a lado */
+    body[data-tab="precos"][data-pview="relatorio"] #list{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+    body[data-tab="precos"][data-pview="relatorio"] #list > .lead,
+    body[data-tab="precos"][data-pview="relatorio"] #list > .kpis,
+    body[data-tab="precos"][data-pview="relatorio"] #list > .note{grid-column:1/-1;margin:0}
+    body[data-tab="precos"][data-pview="relatorio"] #list > .box2{margin:0}
+    .kpis{grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+    .kpi .v{font-size:26px}
+    .brow{grid-template-columns:180px 1fr 100px}
+    /* itens: hover no computador */
+    .it:hover{background:var(--green-soft)}
+    .it.need:hover{filter:brightness(.98)}
+    .chip:hover,.sug:hover{border-color:var(--green)}
+    /* barra de baixo: botões à direita, mais compactos */
+    .bottom{background:linear-gradient(transparent,var(--bg) 40%)}
+    .bottom .row{max-width:1180px;padding:0 28px;justify-content:flex-end}
+    .bottom button{flex:0 0 auto;min-width:200px}
+    /* janelas: centralizadas em vez de subir de baixo */
+    .sheet-bg{align-items:center}
+    .sheet{border-radius:22px;max-width:560px;max-height:84vh;padding:22px 22px 20px}
+    .toast{bottom:calc(36px + var(--selo))}
+    .install{display:none}
+  }
+  @media (min-width: 1300px){
+    #list{columns:4 300px}
+  }
