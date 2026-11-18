@@ -1125,6 +1125,18 @@ function toast(msg, withUndo){
 }
 $("toastBtn").onclick = ()=>{ $("toast").classList.remove("show"); undo(); };
 
+// ---------- selo "Powered by Netlify": abre espaço para ele não cobrir os botões ----------
+function ajustarSelo(){
+  const f = document.getElementById("nl-badge-frame");
+  const cs = f ? getComputedStyle(f) : null;
+  const vis = !!f && cs.display !== "none" && cs.visibility !== "hidden" && f.getBoundingClientRect().height > 0;
+  const h = vis ? Math.ceil(f.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty("--selo", h + "px");
+}
+new MutationObserver(ajustarSelo).observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ["style","class"] });
+window.addEventListener("resize", ajustarSelo);
+setTimeout(ajustarSelo, 1500); setTimeout(ajustarSelo, 4000);
+
 // =====================================================================
 //  INÍCIO
 // =====================================================================

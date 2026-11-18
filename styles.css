@@ -236,3 +236,8 @@
   .tour-dots{display:flex;justify-content:center;gap:6px;margin:16px 0 0}
   .tour-dots span{width:7px;height:7px;border-radius:50%;background:var(--line)}
   .tour-dots span.on{background:var(--green);width:20px;border-radius:99px}
+  /* espaço para o selo do Netlify (quando ele aparece) */
+  :root{--selo:0px}
+  .bottom{padding-bottom:calc(14px + env(safe-area-inset-bottom) + var(--selo))}
+  body{padding-bottom:calc(110px + var(--selo))}
+  .toast{bottom:calc(96px + var(--selo))}
