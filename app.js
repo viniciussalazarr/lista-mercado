@@ -270,7 +270,7 @@ function screenCasa(msg=""){
 async function afterLogin(){
   const { data: { user } } = await sb.auth.getUser();
   if (!user){ screenLogin(); return; }
-  me = { id: user.id, email: user.email, nome: (user.user_metadata && user.user_metadata.nome) || "" };
+  me = { id: user.id, email: user.email, nome: (user.user_metadata && user.user_metadata.nome) || "", tourVisto: !!(user.user_metadata && user.user_metadata.tour_visto) };
   // casas de que participo
   const { data: ms, error } = await sb.from("membros").select("casa_id,papel,nome,casas(id,nome,codigo)").eq("user_id", me.id);
   if (error){ showAuth(`<div class="auth"><div class="logo">⚠️</div><h2>Sem conexão</h2><p class="s">${esc(authError(error))}</p><button class="btn main" onclick="location.reload()">Tentar de novo</button></div>`); return; }
@@ -310,7 +310,8 @@ async function openCasa(c){
   subscribe();
   logVisit();
   installHint();
-  if (!LS.get("tour."+me.id, false)){ LS.set("tour."+me.id, true); setTimeout(()=>openTour(), 500); }
+  // o tutorial abre sozinho até a pessoa marcar "Não mostrar novamente" (vale para a conta, em qualquer aparelho)
+  if (!me.tourVisto && !LS.get("tour."+me.id, false)) setTimeout(()=>openTour(), 500);
 }
 function saveCache(){ if (casa) LS.set("cache."+casa.id, {items: state.items, compras: compras.slice(0,60)}); }
 const fromRow = r => ({ id:r.id, name:r.nome, cat: CAT[r.cat] ? r.cat : "outros", need:!!r.need, got:!!r.got });
@@ -1159,6 +1160,7 @@ const TOUR = [
   { em:"👨‍👩‍👧", t:"Lista da família", d:"No menu <b>⋯ → Família e convite</b>, mande o convite pelo WhatsApp. Quem entrar vê e edita a mesma lista, <b>em tempo real</b>.",
     demo:`<div class="tdemo" style="text-align:center;padding:14px"><div class="code" style="margin:0;font-size:22px">K7M2QX</div><div class="note" style="margin:6px 0 0">código de convite</div></div>` },
 ];
+let tourNao = true;
 function openTour(i=0){
   const s = TOUR[i], last = i === TOUR.length-1;
   openSheet(`<div class="tour">
@@ -1168,8 +1170,15 @@ function openTour(i=0){
       ${s.demo}
       <div class="tour-dots">${TOUR.map((_,k)=>`<span class="${k===i?"on":""}"></span>`).join("")}</div>
     </div>
+    <label class="tour-nao"><input type="checkbox" id="tNao" ${tourNao?"checked":""}> Não mostrar novamente</label>
     <div class="acts">${last ? "" : `<button class="btn-ghost" id="tSkip">Pular</button>`}<button class="btn-ok" id="tNext">${last ? "Começar" : "Próximo"}</button></div>`);
-  const fim = ()=>{ if (me) LS.set("tour."+me.id, true); closeSheet(); };
+  $("tNao").onchange = e=>{ tourNao = e.target.checked; };
+  const fim = ()=>{
+    closeSheet();
+    if (!me || !tourNao) return;
+    LS.set("tour."+me.id, true);
+    if (!me.tourVisto){ me.tourVisto = true; sb.auth.updateUser({ data: { tour_visto: true } }).catch(()=>{}); }
+  };
   const sk = $("tSkip"); if (sk) sk.onclick = fim;
   $("tNext").onclick = ()=> last ? fim() : openTour(i+1);
 }

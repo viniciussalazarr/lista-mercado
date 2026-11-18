@@ -301,3 +301,6 @@
     #list{columns:4 300px}
     .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
+
+  .sheet .tour-nao, .tour-nao{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted,#6b756e);margin:10px 0 2px;cursor:pointer}
+  .tour-nao input{width:18px;height:18px;accent-color:var(--green)}
