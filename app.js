@@ -307,6 +307,7 @@ async function openCasa(c){
   subscribe();
   logVisit();
   installHint();
+  if (!LS.get("tour."+me.id, false)){ LS.set("tour."+me.id, true); setTimeout(()=>openTour(), 500); }
 }
 function saveCache(){ if (casa) LS.set("cache."+casa.id, {items: state.items, compras: compras.slice(0,60)}); }
 const fromRow = r => ({ id:r.id, name:r.nome, cat: CAT[r.cat] ? r.cat : "outros", need:!!r.need, got:!!r.got });
@@ -925,6 +926,7 @@ function openEdit(id){
 
 $("menuBtn").onclick = ()=>{
   openSheet(`<h3>Opções</h3><div class="menu">
+    <button id="mTour">❓ Como usar</button>
     <button id="mCasa">👨‍👩‍👧 Família e convite</button>
     <button id="mScan">📷 Lançar cupom fiscal (foto)</button>
     ${papel==="dono" ? `<button id="mHist">🕘 Histórico (só você vê)</button>` : ""}
@@ -942,6 +944,7 @@ $("menuBtn").onclick = ()=>{
   const on = (id, fn)=>{ const b = $(id); if (b) b.onclick = fn; };
   on("mClose", closeSheet);
   on("mCasa", openCasaSheet);
+  on("mTour", ()=>openTour());
   on("mScan", ()=>{ closeSheet(); startScan(); });
   on("mHist", openHistory);
   on("mSug", openSuggestions);
@@ -1084,6 +1087,32 @@ async function showInstallHelp(fromMenu){
     <p class="note" style="margin-top:14px">${isIOS() ? "Tem Android? No Chrome: ⋮ → Instalar app." : "Tem iPhone? No Safari: Compartilhar → Adicionar à Tela de Início."} Depois de instalado, o app abre em tela cheia e você continua logado.</p>
     <div class="acts"><button class="btn-ok" id="ihOk">Entendi</button></div>`);
   $("ihOk").onclick = closeSheet; void fromMenu;
+}
+
+// ---------- tour de boas-vindas ----------
+const TOUR = [
+  { em:"🏠", t:"Em casa", d:"Toque no que <b>acabou ou está acabando</b>. O item fica verde com a etiqueta <b>Falta</b>.",
+    demo:`<div class="tdemo"><div class="it need"><span class="box" style="background:var(--green);border-color:var(--green)">${'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span><span class="name">Leite</span><span class="tag">Falta</span></div><div class="it off"><span class="box"></span><span class="name">Arroz</span></div></div>` },
+  { em:"🛒", t:"No mercado", d:"A aba <b>Mercado</b> mostra só o que falta. Vá riscando o que pegou e, no fim, toque em <b>Finalizar compra</b>. O que não achou continua na lista.",
+    demo:`<div class="tdemo"><div class="it done"><span class="box" style="background:var(--green);border-color:var(--green)">${'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span><span class="name" style="color:var(--done);text-decoration:line-through">Leite</span></div><div class="it"><span class="box"></span><span class="name">Café</span></div></div>` },
+  { em:"📷", t:"Preços pelo cupom", d:"Depois da compra, tire uma <b>foto do cupom fiscal</b>. O app lê os itens e preços sozinho e mostra na aba <b>Preços</b> o que subiu e o que caiu.",
+    demo:`<div class="tdemo"><div class="pr"><div class="l"><div class="nm2">Café</div><div class="meta">Último preço</div></div><div class="r"><div class="val">R$ 18,90<small>/un</small></div><span class="var up">▲ 8%</span></div></div></div>` },
+  { em:"👨‍👩‍👧", t:"Lista da família", d:"No menu <b>⋯ → Família e convite</b>, mande o convite pelo WhatsApp. Quem entrar vê e edita a mesma lista, <b>em tempo real</b>.",
+    demo:`<div class="tdemo" style="text-align:center;padding:14px"><div class="code" style="margin:0;font-size:22px">K7M2QX</div><div class="note" style="margin:6px 0 0">código de convite</div></div>` },
+];
+function openTour(i=0){
+  const s = TOUR[i], last = i === TOUR.length-1;
+  openSheet(`<div class="tour">
+      <div class="tour-em">${s.em}</div>
+      <h3 style="text-align:center;margin:4px 0 8px">${s.t}</h3>
+      <p class="tour-d">${s.d}</p>
+      ${s.demo}
+      <div class="tour-dots">${TOUR.map((_,k)=>`<span class="${k===i?"on":""}"></span>`).join("")}</div>
+    </div>
+    <div class="acts">${last ? "" : `<button class="btn-ghost" id="tSkip">Pular</button>`}<button class="btn-ok" id="tNext">${last ? "Começar" : "Próximo"}</button></div>`);
+  const fim = ()=>{ if (me) LS.set("tour."+me.id, true); closeSheet(); };
+  const sk = $("tSkip"); if (sk) sk.onclick = fim;
+  $("tNext").onclick = ()=> last ? fim() : openTour(i+1);
 }
 
 // ---------- toast ----------

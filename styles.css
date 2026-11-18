@@ -227,3 +227,12 @@
   .pw-rules li.pw-match{grid-column:1/-1}
   .pw-rules li.erro{color:#b42318}
   .pw-rules li.erro::before{content:"✕ "}
+  /* tour */
+  .tour-em{font-size:52px;text-align:center;margin-top:4px}
+  .tour-d{text-align:center;color:var(--ink);font-size:15px;line-height:1.5;margin:0 4px 14px}
+  .tdemo{background:var(--bg);border-radius:14px;padding:4px 6px;pointer-events:none}
+  .tdemo .it{background:var(--card);border-radius:10px;margin:6px 0;border:0}
+  .tdemo .pr{background:var(--card);border-radius:10px;margin:6px 0}
+  .tour-dots{display:flex;justify-content:center;gap:6px;margin:16px 0 0}
+  .tour-dots span{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .tour-dots span.on{background:var(--green);width:20px;border-radius:99px}
