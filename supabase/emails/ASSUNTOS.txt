@@ -1,0 +1,7 @@
+Assuntos (campo Subject) de cada e-mail no Supabase → Authentication → Emails → Templates:
+
+Confirm sign up ........ Confirme seu e-mail no OtaMarket
+Reset password ......... OtaMarket: crie uma nova senha
+Change email address ... OtaMarket: confirme seu novo e-mail
+
+Corpo (Body): cole o conteúdo do arquivo .html correspondente.

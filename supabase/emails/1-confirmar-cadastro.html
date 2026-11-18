@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirme seu e-mail</title></head>
+<body style="margin:0;padding:0;background:#f4f6f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#18201b">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f3;padding:32px 12px">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:18px;padding:32px 28px">
+        <tr><td align="center" style="font-size:40px;line-height:1">🛒</td></tr>
+        <tr><td align="center" style="font-size:22px;font-weight:800;padding:8px 0 2px">OtaMarket</td></tr>
+        <tr><td align="center" style="font-size:13px;color:#6b756e;padding-bottom:22px">Sua lista de mercado compartilhada</td></tr>
+        <tr><td style="font-size:18px;font-weight:700;padding-bottom:10px">Confirme seu e-mail</td></tr>
+        <tr><td style="font-size:15px;line-height:1.55;color:#18201b;padding-bottom:24px">Olá! Que bom ter você no <b>OtaMarket</b>.<br>Para ativar sua conta, confirme que este e-mail é seu tocando no botão abaixo.</td></tr>
+        <tr><td align="center" style="padding-bottom:24px">
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#1f8a4c;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:12px">Confirmar meu e-mail</a>
+        </td></tr>
+        <tr><td style="font-size:12px;line-height:1.5;color:#6b756e">Se o botão não funcionar, copie e cole este link no navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#14653a;word-break:break-all">{{ .ConfirmationURL }}</a></td></tr>
+        <tr><td style="font-size:12px;line-height:1.5;color:#6b756e;padding-top:18px;border-top:1px solid #e6eae5;margin-top:18px">Você recebeu este e-mail porque alguém criou uma conta no OtaMarket com este endereço. Se não foi você, é só ignorar.</td></tr>
+      </table>
+      <p style="font-size:11px;color:#a3aca6;margin:16px 0 0">OtaMarket · Desenvolvido por Vinicius Salazar</p>
+    </td></tr>
+  </table>
+</body></html>
