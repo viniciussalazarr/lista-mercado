@@ -509,6 +509,18 @@ function section(key, c, its, label){
     <div class="cat-h" data-toggle="${key}"><span class="em">${c.em}</span><span class="nm">${label||c.nm}</span><span class="ct">${its.length}</span><span class="chev">▼</span></div>
     <div class="items">${its.map(itemHTML).join("")}</div></section>`;
 }
+// No computador as categorias ficam em colunas fixas: a distribuição usa um "peso"
+// que não muda ao marcar itens, então nada pula de coluna enquanto você marca.
+function nCols(){ return innerWidth >= 1300 ? 4 : innerWidth >= 900 ? 3 : 1; }
+function colunas(blocos){
+  const n = nCols();
+  if (n === 1 || blocos.length < 2) return blocos.map(b=>b.html).join("");
+  const cols = Array.from({length:n}, ()=>({h:0, html:""}));
+  for (const b of blocos){ const c = cols.reduce((a,x)=>x.h < a.h ? x : a); c.html += b.html; c.h += b.peso + 2; }
+  return `<div class="cols">${cols.map(c=>`<div class="col">${c.html}</div>`).join("")}</div>`;
+}
+let _nc = nCols();
+addEventListener("resize", ()=>{ const n = nCols(); if (n !== _nc){ _nc = n; if (tab !== "precos") render(); } });
 function render(){
   if (!casa) return;
   const items = state.items;
@@ -545,7 +557,9 @@ function render(){
     if (filter==="need") pool = pool.filter(i=>i.need);
     if (filter==="have") pool = pool.filter(i=>!i.need);
     if (!q) html += `<p class="lead">Toque no que está <b>faltando</b> em casa. Esses itens vão para a aba <b>Mercado</b>.</p>`;
-    for (const c of CATS){ const its = pool.filter(i=>i.cat===c.id).sort(byName); if (its.length) html += section(c.id, c, its); }
+    const bc = [];
+    for (const c of CATS){ const its = pool.filter(i=>i.cat===c.id).sort(byName); if (its.length) bc.push({html: section(c.id, c, its), peso: closed[c.id] ? 0 : its.length}); }
+    html += colunas(bc);
     if (q && !items.some(i=>norm(i.name)===q)) html += `<div class="addrow" data-act="addq">＋ Adicionar "${esc(cap(query.trim()))}" como faltando</div>`;
     if (!pool.length && !q) html += `<div class="empty"><p>Nada aqui.</p></div>`;
     // enquanto a lista é pequena, as sugestões continuam aparecendo no fim
@@ -555,7 +569,13 @@ function render(){
   } else {
     if (!needs.length){ list.innerHTML = `<div class="empty"><div class="big">✅</div><p>Nada faltando.<br>Marque na aba <b>Em casa</b> o que precisa comprar.</p></div>`; return; }
     const pend = needs.filter(i=>!i.got && match(i));
-    for (const c of CATS){ const its = pend.filter(i=>i.cat===c.id).sort(byName); if (its.length) html += section("m_"+c.id, c, its); }
+    // peso = tudo que falta da categoria (inclusive o que já foi pro carrinho): marcar não reorganiza as colunas
+    const bm = [];
+    for (const c of CATS){ const its = pend.filter(i=>i.cat===c.id).sort(byName); const tot = needs.filter(i=>i.cat===c.id && match(i)).length;
+      if (its.length) bm.push({html: section("m_"+c.id, c, its), peso: closed["m_"+c.id] ? 0 : tot});
+      // categoria que já foi toda pro carrinho continua no lugar (só no computador), pra nada pular de coluna
+      else if (tot && nCols() > 1) bm.push({html: `<section class="cat feita"><div class="cat-h"><span class="em">${c.em}</span><span class="nm">${c.nm}</span><span class="ct">✓</span></div></section>`, peso: closed["m_"+c.id] ? 0 : tot}); }
+    html += colunas(bm);
     if (!needs.some(i=>!i.got)) html += `<div class="allset">🎉 Pegou tudo! Toque em “Finalizar compra”.</div>`;
     const done = needs.filter(i=>i.got && match(i)).sort(byName);
     if (done.length) html += `<div class="cart"><div class="cart-h"><span>✓ No carrinho</span></div>${section("m___done",{em:"🛒"},done,"Já peguei")}</div>`;
@@ -1158,7 +1178,7 @@ function toast(msg, withUndo){
   const t = $("toast");
   $("toastMsg").textContent = msg;
   $("toastBtn").style.display = withUndo ? "" : "none";
-  t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"), 4000);
+  t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"), withUndo ? 2500 : 1800);
 }
 $("toastBtn").onclick = ()=>{ $("toast").classList.remove("show"); undo(); };
 

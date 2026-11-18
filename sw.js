@@ -1,7 +1,7 @@
 // Service worker: deixa o app abrir rápido e funcionar como app instalado.
 // Os dados (Supabase) nunca passam pelo cache — sempre vêm da internet.
 // Ao publicar uma versão nova do app, aumente o número abaixo.
-const VERSAO = "otamarket-v11";
+const VERSAO = "otamarket-v12";
 const ARQUIVOS = ["./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
