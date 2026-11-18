@@ -456,7 +456,8 @@ function suggestionChips(){
   return html;
 }
 function emptyWithSuggestions(){
-  return `<div class="empty" style="padding:30px 10px 6px"><div class="big">🧺</div><p style="margin:6px 0 0"><b>Sua lista está vazia.</b><br>Digite no campo acima ou toque nas sugestões abaixo.</p></div>
+  return `<div class="empty" style="padding:30px 10px 6px"><div class="big">🧺</div><p style="margin:6px 0 0"><b>Sua lista está vazia.</b><br>Digite no campo acima, toque nas sugestões abaixo<br>ou importe uma lista que você já tem.</p>
+    <button class="btn alt" data-act="import" style="max-width:280px;margin:14px auto 0">📥 Importar lista (Notas, WhatsApp…)</button></div>
     <div class="box2"><h4>💡 Sugestões</h4><p class="note" style="margin:0 0 8px">Toque no que vocês costumam comprar.</p>${suggestionChips()}
     <button class="btn alt" data-act="sugall" style="margin-top:14px">Adicionar todas as sugestões</button></div>`;
 }
@@ -863,6 +864,7 @@ $("list").addEventListener("click", async e=>{
   const sg = e.target.closest("[data-sug]");
   if (sg){ addSuggestion(sg.dataset.sug); return; }
   if (e.target.closest("[data-act=sugall]")){ addAllSuggestions(); return; }
+  if (e.target.closest("[data-act=import]")){ openImport(); return; }
   const ch = e.target.closest("[data-cp]");
   if (ch){ ch.parentElement.classList.toggle("open"); return; }
   if (e.target.closest("[data-act=addq]")){ addItem(query); query=""; $("addInput").value=""; updateHint(); render(); return; }
@@ -931,7 +933,7 @@ $("menuBtn").onclick = ()=>{
     <button id="mScan">📷 Lançar cupom fiscal (foto)</button>
     ${papel==="dono" ? `<button id="mHist">🕘 Histórico (só você vê)</button>` : ""}
     <button id="mSug">💡 Sugestões de itens</button>
-    <button id="mBulk">➕ Adicionar vários de uma vez</button>
+    <button id="mBulk">📥 Importar lista (Notas, WhatsApp…)</button>
     <button id="mUncheck">↺ Desmarcar o que já peguei</button>
     <button id="mClearNeed">○ Zerar “faltando” (nada falta)</button>
     <button id="mExpand">↕ Expandir / recolher categorias</button>
@@ -973,24 +975,7 @@ $("menuBtn").onclick = ()=>{
       dbWrite(ids, ()=>sb.from("itens").delete().eq("casa_id", casa.id), null);
     };
   });
-  on("mBulk", ()=>{
-    openSheet(`<h3>Adicionar vários</h3><p style="color:var(--muted);margin:0 0 10px;font-size:14px">Um item por linha (ou cole uma lista do WhatsApp). Entram como faltando.</p>
-      <textarea id="bulk" placeholder="Leite&#10;Pão&#10;Detergente"></textarea>
-      <div class="acts"><button class="btn-ghost" id="bNo">Cancelar</button><button class="btn-ok" id="bYes">Adicionar</button></div>`);
-    $("bNo").onclick = closeSheet;
-    $("bYes").onclick = ()=>{
-      const lines = $("bulk").value.split(/\n|,/).map(l=>l.replace(/^[\s\-\*•·☐✓✔\[\]]+/,"").trim()).filter(Boolean);
-      const rows = []; let n = 0;
-      for (const l of lines){
-        const name = cap(l.replace(/\s+/g," ")).slice(0,80);
-        const ex = state.items.find(i=>norm(i.name)===norm(name));
-        if (ex){ ex.need=true; ex.got=false; if (!rows.includes(ex)) rows.push(ex); }
-        else { const it = {id:uuid(), name, cat:guessCat(name), need:true, got:false}; state.items.push(it); rows.push(it); n++; }
-      }
-      closeSheet(); render(); toast(`${n} ite${n===1?"m novo":"ns novos"}`);
-      if (rows.length){ logEvent("bulk", `(${lines.length})`); dbWrite(rows.map(r=>r.id), ()=>sb.from("itens").upsert(rows.map(toRow)), null); }
-    };
-  });
+  on("mBulk", ()=>{ closeSheet(); openImport(); });
 };
 
 // ---------- família e convite ----------
@@ -1087,6 +1072,56 @@ async function showInstallHelp(fromMenu){
     <p class="note" style="margin-top:14px">${isIOS() ? "Tem Android? No Chrome: ⋮ → Instalar app." : "Tem iPhone? No Safari: Compartilhar → Adicionar à Tela de Início."} Depois de instalado, o app abre em tela cheia e você continua logado.</p>
     <div class="acts"><button class="btn-ok" id="ihOk">Entendi</button></div>`);
   $("ihOk").onclick = closeSheet; void fromMenu;
+}
+
+// ---------- importar lista (Notas do iPhone, WhatsApp, texto) ----------
+function limparLinha(l){
+  return l
+    .replace(/^\s*((\[[ xX✓✔]?\])|[-*•·◦▪▫○●■□☐☑✓✔✗✘►▸–—>]|\d+[.)-])+\s*/u, "")   // marcadores, checklists, numeração
+    .replace(/\s+/g, " ").trim();
+}
+function itensDoTexto(txt){
+  const vistos = new Set(), out = [];
+  for (const parte of String(txt||"").split(/\r?\n|;|,(?!\d)/)){
+    const n = limparLinha(parte);
+    if (!n || n.length > 80 || /^(lista|lista de compras|mercado|compras)\s*:?$/i.test(n)) continue;
+    const k = norm(n); if (vistos.has(k)) continue; vistos.add(k);
+    out.push(cap(n));
+  }
+  return out;
+}
+function openImport(){
+  openSheet(`<h3>📥 Importar lista</h3>
+    <p style="color:var(--muted);margin:0 0 10px;font-size:14px">Copie a lista nas <b>Notas</b>, no <b>WhatsApp</b> ou onde estiver e cole aqui. Um item por linha. Tudo entra como <b>faltando</b>.</p>
+    <button class="btn alt" id="iPaste" style="margin:0 0 10px">📋 Colar o que copiei</button>
+    <textarea id="bulk" placeholder="Leite&#10;Pão&#10;Detergente"></textarea>
+    <p class="note" id="iCount" style="margin:8px 2px 0"></p>
+    <div class="acts"><button class="btn-ghost" id="bNo">Cancelar</button><button class="btn-ok" id="bYes" disabled>Importar</button></div>`);
+  const ta = $("bulk"), cnt = $("iCount"), ok = $("bYes");
+  const upd = ()=>{
+    const its = itensDoTexto(ta.value);
+    const novos = its.filter(n=>!state.items.some(i=>norm(i.name)===norm(n))).length;
+    cnt.innerHTML = its.length ? `<b>${its.length}</b> ite${its.length===1?"m":"ns"} encontrado${its.length===1?"":"s"}${novos<its.length?` · ${its.length-novos} já estava${its.length-novos===1?"":"m"} na lista`:""}` : "";
+    ok.disabled = !its.length; ok.textContent = its.length ? `Importar ${its.length}` : "Importar";
+  };
+  ta.addEventListener("input", upd);
+  $("iPaste").onclick = async ()=>{
+    try{ const t = await navigator.clipboard.readText(); if (t){ ta.value = t; upd(); } else toast("Nada copiado ainda"); }
+    catch(e){ ta.focus(); toast("Toque e segure no campo e escolha Colar"); }
+  };
+  $("bNo").onclick = closeSheet;
+  ok.onclick = ()=>{
+    const nomes = itensDoTexto(ta.value);
+    const rows = []; let n = 0;
+    for (const name of nomes){
+      const ex = state.items.find(i=>norm(i.name)===norm(name));
+      if (ex){ ex.need=true; ex.got=false; if (!rows.includes(ex)) rows.push(ex); }
+      else { const it = {id:uuid(), name, cat:guessCat(name), need:true, got:false}; state.items.push(it); rows.push(it); n++; }
+    }
+    closeSheet(); render();
+    toast(`${nomes.length} ite${nomes.length===1?"m":"ns"} importado${nomes.length===1?"":"s"}${n<nomes.length?` (${n} novo${n===1?"":"s"})`:""}`);
+    if (rows.length){ logEvent("bulk", `(${nomes.length} importados)`); dbWrite(rows.map(r=>r.id), ()=>sb.from("itens").upsert(rows.map(toRow)), null); }
+  };
 }
 
 // ---------- tour de boas-vindas ----------
