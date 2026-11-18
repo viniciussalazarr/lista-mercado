@@ -211,8 +211,6 @@ function screenCasa(msg=""){
       if (modo==="nova"){
         const r = await sb.rpc("criar_casa", { p_nome: $("cCasa").value.trim() || "Minha casa", p_meu_nome: nomeU });
         if (r.error) throw r.error; id = r.data;
-        const iniciais = (CFG.ITENS_INICIAIS||[]).map(n=>({id:uuid(), casa_id:id, nome:n, cat:guessCat(n), need:false, got:false}));
-        if (iniciais.length) await sb.from("itens").insert(iniciais);
       } else {
         const r = await sb.rpc("entrar_casa", { p_codigo: $("cCod").value.trim(), p_meu_nome: nomeU });
         if (r.error) throw r.error; id = r.data;
@@ -401,6 +399,54 @@ async function undo(){
 }
 
 // =====================================================================
+//  SUGESTÕES (a lista começa zerada; a pessoa escolhe o que quer)
+// =====================================================================
+function pendingSuggestions(){
+  const have = new Set(state.items.map(i=>norm(i.name)));
+  return (CFG.SUGESTOES||[]).filter(n=>!have.has(norm(n)));
+}
+function suggestionChips(){
+  const sug = pendingSuggestions();
+  if (!sug.length) return `<p class="note">Você já tem todas as sugestões na lista.</p>`;
+  let html = "";
+  for (const c of CATS){
+    const its = sug.filter(n=>guessCat(n)===c.id);
+    if (!its.length) continue;
+    html += `<div class="sug-cat">${c.em} ${c.nm}</div><div class="sug-row">${its.map(n=>`<button class="sug" data-sug="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div>`;
+  }
+  return html;
+}
+function emptyWithSuggestions(){
+  return `<div class="empty" style="padding:30px 10px 6px"><div class="big">🧺</div><p style="margin:6px 0 0"><b>Sua lista está vazia.</b><br>Digite no campo acima ou toque nas sugestões abaixo.</p></div>
+    <div class="box2"><h4>💡 Sugestões</h4><p class="note" style="margin:0 0 8px">Toque no que vocês costumam comprar.</p>${suggestionChips()}
+    <button class="btn alt" data-act="sugall" style="margin-top:14px">Adicionar todas as sugestões</button></div>`;
+}
+function addSuggestion(name){
+  if (state.items.some(i=>norm(i.name)===norm(name))) return;
+  const it = {id:uuid(), name, cat:guessCat(name), need:false, got:false};
+  state.items.push(it); render();
+  if (sheetBg.classList.contains("show") && $("sugBody")) $("sugBody").innerHTML = suggestionChips();
+  toast(`"${name}" adicionado à lista`); logEvent("add", name);
+  dbWrite([it.id], ()=>sb.from("itens").insert(toRow(it)), ()=>{ state.items = state.items.filter(i=>i.id!==it.id); render(); });
+}
+function addAllSuggestions(){
+  const novos = pendingSuggestions().map(n=>({id:uuid(), name:n, cat:guessCat(n), need:false, got:false}));
+  if (!novos.length) return;
+  state.items.push(...novos); render(); closeSheet();
+  toast(`${novos.length} itens adicionados. Agora marque o que está faltando.`);
+  logEvent("bulk", `(${novos.length} sugestões)`);
+  dbWrite(novos.map(i=>i.id), ()=>sb.from("itens").insert(novos.map(toRow)), ()=>{ const ids = new Set(novos.map(i=>i.id)); state.items = state.items.filter(i=>!ids.has(i.id)); render(); });
+}
+function openSuggestions(){
+  openSheet(`<h3>💡 Sugestões de itens</h3><p class="note" style="margin:0 0 6px">Toque para adicionar à lista. Depois é só marcar o que está faltando.</p>
+    <div id="sugBody">${suggestionChips()}</div>
+    <div class="acts"><button class="btn-ghost" id="sgClose">Fechar</button>${pendingSuggestions().length ? `<button class="btn-ok" id="sgAll">Adicionar todas</button>` : ""}</div>`);
+  $("sgClose").onclick = closeSheet;
+  const a = $("sgAll"); if (a) a.onclick = addAllSuggestions;
+  $("sugBody").onclick = e=>{ const b = e.target.closest("[data-sug]"); if (b) addSuggestion(b.dataset.sug); };
+}
+
+// =====================================================================
 //  TELA
 // =====================================================================
 const check = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -452,7 +498,7 @@ function render(){
   const match = i => !q || norm(i.name).includes(q);
   let html = "";
   if (tab==="casa"){
-    if (!items.length){ list.innerHTML = loaded ? `<div class="empty"><div class="big">🧺</div><p>Nenhum item ainda.<br>Adicione no campo acima.</p></div>` : ""; return; }
+    if (!items.length){ list.innerHTML = loaded ? emptyWithSuggestions() : ""; return; }
     let pool = items.filter(match);
     if (filter==="need") pool = pool.filter(i=>i.need);
     if (filter==="have") pool = pool.filter(i=>!i.need);
@@ -460,6 +506,10 @@ function render(){
     for (const c of CATS){ const its = pool.filter(i=>i.cat===c.id).sort(byName); if (its.length) html += section(c.id, c, its); }
     if (q && !items.some(i=>norm(i.name)===q)) html += `<div class="addrow" data-act="addq">＋ Adicionar "${esc(cap(query.trim()))}" como faltando</div>`;
     if (!pool.length && !q) html += `<div class="empty"><p>Nada aqui.</p></div>`;
+    // enquanto a lista é pequena, as sugestões continuam aparecendo no fim
+    if (!q && filter==="all" && items.length < 25 && pendingSuggestions().length)
+      html += `<div class="box2"><h4>💡 Sugestões</h4><p class="note" style="margin:0 0 8px">Toque para adicionar à lista.</p>${suggestionChips()}
+        <button class="btn alt" data-act="sugall" style="margin-top:14px">Adicionar todas</button></div>`;
   } else {
     if (!needs.length){ list.innerHTML = `<div class="empty"><div class="big">✅</div><p>Nada faltando.<br>Marque na aba <b>Em casa</b> o que precisa comprar.</p></div>`; return; }
     const pend = needs.filter(i=>!i.got && match(i));
@@ -771,6 +821,9 @@ $("list").addEventListener("click", async e=>{
     $("dYes").onclick = async ()=>{ closeSheet(); const r = await sb.from("compras").delete().eq("id", id); if (r.error) toast("Não consegui apagar"); else { compras = compras.filter(c=>c.id!==id); render(); toast("Compra apagada"); } };
     return;
   }
+  const sg = e.target.closest("[data-sug]");
+  if (sg){ addSuggestion(sg.dataset.sug); return; }
+  if (e.target.closest("[data-act=sugall]")){ addAllSuggestions(); return; }
   const ch = e.target.closest("[data-cp]");
   if (ch){ ch.parentElement.classList.toggle("open"); return; }
   if (e.target.closest("[data-act=addq]")){ addItem(query); query=""; $("addInput").value=""; updateHint(); render(); return; }
@@ -837,6 +890,7 @@ $("menuBtn").onclick = ()=>{
     <button id="mCasa">👨‍👩‍👧 Família e convite</button>
     <button id="mScan">📷 Lançar cupom fiscal (foto)</button>
     ${papel==="dono" ? `<button id="mHist">🕘 Histórico (só você vê)</button>` : ""}
+    <button id="mSug">💡 Sugestões de itens</button>
     <button id="mBulk">➕ Adicionar vários de uma vez</button>
     <button id="mUncheck">↺ Desmarcar o que já peguei</button>
     <button id="mClearNeed">○ Zerar “faltando” (nada falta)</button>
@@ -852,6 +906,7 @@ $("menuBtn").onclick = ()=>{
   on("mCasa", openCasaSheet);
   on("mScan", ()=>{ closeSheet(); startScan(); });
   on("mHist", openHistory);
+  on("mSug", openSuggestions);
   on("mInstall", ()=>showInstallHelp(true));
   on("mLogout", ()=>{ closeSheet(); logout(); });
   on("mNova", ()=>{ closeSheet(); screenCasa(); });

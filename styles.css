@@ -211,3 +211,7 @@
   .sheet-bg.show ~ .toast.show{transform:translateX(-50%)}
 
   .credit{text-align:center;font-size:12px;color:var(--muted);margin:18px 0 0}
+  .sug-cat{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+  .sug-row{display:flex;flex-wrap:wrap;gap:6px}
+  .sug{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .sug:active{background:var(--green-soft);border-color:var(--green)}

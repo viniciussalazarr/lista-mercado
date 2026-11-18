@@ -12,14 +12,16 @@ window.APP_CONFIG = {
   NOME_APP: "OtaMarket",
   AUTOR: "Vinicius Salazar",
 
-  // Itens sugeridos quando alguém cria uma casa nova (pode editar à vontade).
-  // Entram todos desmarcados; a pessoa marca o que falta.
-  ITENS_INICIAIS: [
-    "Ovo", "Cebola", "Alho", "Tomate", "Batata", "Cenoura", "Alface", "Limão", "Banana",
-    "Arroz", "Feijão", "Macarrão", "Café", "Açúcar", "Sal", "Óleo", "Azeite", "Farinha",
-    "Leite", "Manteiga", "Queijo", "Requeijão", "Pão",
-    "Frango", "Carne moída",
-    "Detergente", "Sabão em pó", "Amaciante", "Esponja", "Papel toalha",
-    "Papel higiênico", "Sabonete", "Pasta de dente", "Shampoo"
+  // Sugestões mostradas quando a lista está vazia (e no menu ⋯ → Sugestões).
+  // Toda lista nova começa ZERADA; a pessoa escolhe quais sugestões quer.
+  SUGESTOES: [
+    "Arroz", "Feijão", "Macarrão", "Café", "Açúcar", "Sal", "Óleo", "Azeite", "Farinha de trigo",
+    "Molho de tomate", "Biscoito", "Aveia",
+    "Tomate", "Cebola", "Alho", "Batata", "Cenoura", "Alface", "Limão", "Banana", "Maçã", "Mamão",
+    "Ovo", "Frango", "Carne moída", "Linguiça",
+    "Leite", "Manteiga", "Queijo", "Requeijão", "Presunto", "Iogurte",
+    "Pão", "Água", "Suco",
+    "Detergente", "Sabão em pó", "Amaciante", "Esponja", "Água sanitária", "Desinfetante", "Papel toalha", "Saco de lixo",
+    "Papel higiênico", "Sabonete", "Pasta de dente", "Shampoo", "Desodorante"
   ]
 };

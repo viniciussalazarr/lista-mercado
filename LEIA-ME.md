@@ -56,7 +56,7 @@ Isso cria as tabelas e as **regras de segurança**: cada pessoa só enxerga as l
    SUPABASE_URL: "https://abcdefgh.supabase.co",
    SUPABASE_KEY: "sb_publishable_...",
    ```
-4. Salve. Aqui você também pode mudar o `NOME_APP` e a lista de `ITENS_INICIAIS` que toda lista nova recebe.
+4. Salve. Aqui você também pode mudar o `NOME_APP` e a lista de `SUGESTOES` (toda lista nova começa vazia; as sugestões aparecem para a pessoa escolher).
 
 ## Passo 4 — Colocar o app no ar (endereço público)
 
