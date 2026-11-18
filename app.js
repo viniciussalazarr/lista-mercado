@@ -65,6 +65,29 @@ const initials = n => (String(n||"?").trim().split(/\s+/).map(p=>p[0]).slice(0,2
 
 const credito = () => `<p class="credit">${esc(CFG.NOME_APP||"OtaMarket")} · Desenvolvido por ${esc(CFG.AUTOR||"Vinicius Salazar")}</p>`;
 
+// ---------- senha forte ----------
+const SENHA_REGRAS = [
+  { id:"len", txt:"Pelo menos 8 caracteres", ok:s=>s.length>=8 },
+  { id:"up",  txt:"Uma letra maiúscula",      ok:s=>/[A-ZÀ-Ý]/.test(s) },
+  { id:"low", txt:"Uma letra minúscula",      ok:s=>/[a-zß-ÿ]/.test(s) },
+  { id:"num", txt:"Um número",                ok:s=>/\d/.test(s) },
+];
+const senhaForte = s => SENHA_REGRAS.every(r=>r.ok(s));
+const regrasHTML = () => `<ul class="pw-rules" id="pwRules">${SENHA_REGRAS.map(r=>`<li data-r="${r.id}">${r.txt}</li>`).join("")}</ul>`;
+function ligarRegras(inputId, btnId){
+  const inp = $(inputId), btn = $(btnId), ul = $("pwRules");
+  const upd = ()=>{
+    const v = inp.value;
+    SENHA_REGRAS.forEach(r=>ul.querySelector(`[data-r="${r.id}"]`).classList.toggle("feito", r.ok(v)));
+    btn.disabled = !senhaForte(v);
+  };
+  inp.addEventListener("input", upd); upd();
+  // mostrar/ocultar senha
+  const eye = document.createElement("button"); eye.type = "button"; eye.className = "pw-eye"; eye.textContent = "Mostrar";
+  eye.onclick = ()=>{ const t = inp.type==="password"; inp.type = t ? "text" : "password"; eye.textContent = t ? "Ocultar" : "Mostrar"; };
+  inp.parentNode.insertBefore(eye, inp.nextSibling);
+}
+
 // ---------- estado ----------
 let session = null, me = null;          // me = {id, email, nome}
 let casas = [], casa = null, papel = "membro";
@@ -107,7 +130,8 @@ function screenLogin(mode="entrar", msg=""){
       <form id="authForm" autocomplete="on">
         ${mode==="criar" ? `<label>Seu nome</label><input id="fNome" autocomplete="name" required maxlength="40" placeholder="Como quer ser chamado">` : ""}
         <label>E-mail</label><input id="fEmail" type="email" autocomplete="email" required placeholder="voce@email.com">
-        <label>Senha</label><input id="fSenha" type="password" autocomplete="${mode==="criar"?"new-password":"current-password"}" required minlength="6" placeholder="${mode==="criar"?"Mínimo 6 caracteres":""}">
+        <label>Senha</label><div class="pw-wrap"><input id="fSenha" type="password" autocomplete="${mode==="criar"?"new-password":"current-password"}" required ${mode==="criar"?'minlength="8" placeholder="Crie uma senha forte"':""}></div>
+        ${mode==="criar" ? regrasHTML() : ""}
         <button class="btn main" id="fBtn">${mode==="criar" ? "Criar conta" : "Entrar"}</button>
       </form>
       <div id="fMsg">${msg}</div>
@@ -119,6 +143,7 @@ function screenLogin(mode="entrar", msg=""){
   const fi = $("fInstall"); if (fi) fi.onclick = ()=>showInstallHelp(true);
   authView.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>screenLogin(b.dataset.m));
   const f = $("fForgot"); if (f) f.onclick = screenForgot;
+  if (mode==="criar") ligarRegras("fSenha", "fBtn");
   $("authForm").onsubmit = async e=>{
     e.preventDefault();
     const btn = $("fBtn"), out = $("fMsg");
@@ -126,6 +151,7 @@ function screenLogin(mode="entrar", msg=""){
     btn.disabled = true; out.innerHTML = "";
     try{
       if (mode==="criar"){
+        if (!senhaForte(senha)){ out.innerHTML = `<div class="err">A senha precisa cumprir todos os requisitos.</div>`; btn.disabled = false; return; }
         const nomeU = $("fNome").value.trim();
         const { data, error } = await sb.auth.signUp({ email, password: senha,
           options: { data: { nome: nomeU }, emailRedirectTo: location.origin + location.pathname } });
@@ -149,7 +175,8 @@ function authError(err){
   if (m.includes("invalid login")) return "E-mail ou senha incorretos.";
   if (m.includes("email not confirmed")) return "Confirme seu e-mail primeiro: toque no link que enviamos.";
   if (m.includes("already registered") || m.includes("already been registered")) return "Já existe uma conta com esse e-mail. Toque em Entrar.";
-  if (m.includes("password") && m.includes("6")) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (m.includes("weak") || (m.includes("password") && (m.includes("should") || m.includes("characters") || m.includes("at least")))) return "Senha fraca: use pelo menos 8 caracteres, com letra maiúscula, minúscula e número.";
+  if (m.includes("pwned") || m.includes("leaked") || m.includes("compromised")) return "Essa senha já apareceu em vazamentos na internet. Escolha outra.";
   if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas seguidas. Espere um pouco e tente de novo.";
   if (m.includes("failed to fetch") || m.includes("network")) return "Sem conexão com a internet.";
   return "Não deu certo: " + (err && err.message ? err.message : "erro desconhecido");
@@ -170,10 +197,11 @@ function screenForgot(){
 }
 function screenNewPassword(){
   showAuth(`<div class="auth"><div class="logo">🔑</div><h2>Nova senha</h2><p class="s">Escolha uma senha nova para sua conta.</p>
-    <div class="card"><form id="np"><label>Nova senha</label><input id="npS" type="password" minlength="6" required autocomplete="new-password">
+    <div class="card"><form id="np"><label>Nova senha</label><div class="pw-wrap"><input id="npS" type="password" minlength="8" required autocomplete="new-password"></div>${regrasHTML()}
     <button class="btn main" id="npB">Salvar senha</button></form><div id="npM"></div></div></div>`);
+  ligarRegras("npS", "npB");
   $("np").onsubmit = async e=>{
-    e.preventDefault(); $("npB").disabled = true;
+    e.preventDefault(); if (!senhaForte($("npS").value)) return; $("npB").disabled = true;
     const { error } = await sb.auth.updateUser({ password: $("npS").value });
     if (error){ $("npM").innerHTML = `<div class="err">${esc(authError(error))}</div>`; $("npB").disabled = false; return; }
     toast("Senha atualizada"); afterLogin();

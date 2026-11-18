@@ -215,3 +215,12 @@
   .sug-row{display:flex;flex-wrap:wrap;gap:6px}
   .sug{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
   .sug:active{background:var(--green-soft);border-color:var(--green)}
+
+  /* senha forte */
+  .pw-wrap{position:relative}
+  .pw-wrap input{padding-right:84px}
+  .pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--green-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:8px}
+  .pw-rules{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;color:var(--muted)}
+  .pw-rules li::before{content:"○ ";font-weight:800}
+  .pw-rules li.feito{color:var(--green-ink)}
+  .pw-rules li.feito::before{content:"✓ "}
