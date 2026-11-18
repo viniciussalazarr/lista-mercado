@@ -268,7 +268,15 @@ function screenCasa(msg=""){
 }
 
 async function afterLogin(){
-  const { data: { user } } = await sb.auth.getUser();
+  // getUser vai à internet; se a rede falhar ao reabrir o app (comum no celular), usa a sessão salva
+  // em vez de mandar a pessoa para o login
+  let user = null, invalida = false;
+  try{
+    const r = await sb.auth.getUser();
+    user = r.data && r.data.user;
+    if (!user && r.error) invalida = [401,403].includes(r.error.status);
+  }catch(e){}
+  if (!user && !invalida){ const s2 = session || (await sb.auth.getSession()).data.session; user = s2 && s2.user; }
   if (!user){ screenLogin(); return; }
   me = { id: user.id, email: user.email, nome: (user.user_metadata && user.user_metadata.nome) || "", tourVisto: !!(user.user_metadata && user.user_metadata.tour_visto) };
   // casas de que participo
