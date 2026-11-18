@@ -241,3 +241,5 @@
   .bottom{padding-bottom:calc(14px + env(safe-area-inset-bottom) + var(--selo))}
   body{padding-bottom:calc(110px + var(--selo))}
   .toast{bottom:calc(96px + var(--selo))}
+  /* selo do Netlify centralizado embaixo (a parte visível dele tem ~186px, a partir de 3px) */
+  #nl-badge-frame{right:auto!important;left:calc(50% - 96px)!important}
