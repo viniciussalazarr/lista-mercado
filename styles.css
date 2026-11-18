@@ -224,3 +224,6 @@
   .pw-rules li::before{content:"○ ";font-weight:800}
   .pw-rules li.feito{color:var(--green-ink)}
   .pw-rules li.feito::before{content:"✓ "}
+  .pw-rules li.pw-match{grid-column:1/-1}
+  .pw-rules li.erro{color:#b42318}
+  .pw-rules li.erro::before{content:"✕ "}

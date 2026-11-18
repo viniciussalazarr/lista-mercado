@@ -73,20 +73,29 @@ const SENHA_REGRAS = [
   { id:"num", txt:"Um número",                ok:s=>/\d/.test(s) },
 ];
 const senhaForte = s => SENHA_REGRAS.every(r=>r.ok(s));
-const regrasHTML = () => `<ul class="pw-rules" id="pwRules">${SENHA_REGRAS.map(r=>`<li data-r="${r.id}">${r.txt}</li>`).join("")}</ul>`;
-function ligarRegras(inputId, btnId){
-  const inp = $(inputId), btn = $(btnId), ul = $("pwRules");
+const regrasHTML = () => `<ul class="pw-rules" id="pwRules">${SENHA_REGRAS.map(r=>`<li data-r="${r.id}">${r.txt}</li>`).join("")}<li data-r="igual" class="pw-match">As duas senhas são iguais</li></ul>`;
+const confirmarHTML = (id) => `<label>Confirmar senha</label><div class="pw-wrap"><input id="${id}" type="password" autocomplete="new-password" required placeholder="Digite a senha de novo"></div>`;
+function ligarRegras(inputId, btnId, confirmId){
+  const inp = $(inputId), conf = $(confirmId), btn = $(btnId), ul = $("pwRules");
   const upd = ()=>{
-    const v = inp.value;
+    const v = inp.value, c = conf.value;
     SENHA_REGRAS.forEach(r=>ul.querySelector(`[data-r="${r.id}"]`).classList.toggle("feito", r.ok(v)));
-    btn.disabled = !senhaForte(v);
+    const iguais = !!v && v === c;
+    const li = ul.querySelector('[data-r="igual"]');
+    li.classList.toggle("feito", iguais);
+    li.classList.toggle("erro", !!c && !iguais && c.length >= Math.min(v.length, 1) && (c.length >= v.length || !v.startsWith(c)));
+    li.textContent = (!!c && !iguais && li.classList.contains("erro")) ? "As senhas não são iguais" : "As duas senhas são iguais";
+    btn.disabled = !(senhaForte(v) && iguais);
   };
-  inp.addEventListener("input", upd); upd();
-  // mostrar/ocultar senha
+  inp.addEventListener("input", upd); conf.addEventListener("input", upd); upd();
+  // mostrar/ocultar (vale para os dois campos)
   const eye = document.createElement("button"); eye.type = "button"; eye.className = "pw-eye"; eye.textContent = "Mostrar";
-  eye.onclick = ()=>{ const t = inp.type==="password"; inp.type = t ? "text" : "password"; eye.textContent = t ? "Ocultar" : "Mostrar"; };
+  eye.onclick = ()=>{ const t = inp.type==="password"; inp.type = conf.type = t ? "text" : "password"; eye.textContent = t ? "Ocultar" : "Mostrar"; };
   inp.parentNode.insertBefore(eye, inp.nextSibling);
+  // não deixa colar na confirmação (para a pessoa realmente redigitar)
+  conf.addEventListener("paste", e=>e.preventDefault());
 }
+const senhasIguais = (a, b) => $(a).value === $(b).value;
 
 // ---------- estado ----------
 let session = null, me = null;          // me = {id, email, nome}
@@ -131,7 +140,7 @@ function screenLogin(mode="entrar", msg=""){
         ${mode==="criar" ? `<label>Seu nome</label><input id="fNome" autocomplete="name" required maxlength="40" placeholder="Como quer ser chamado">` : ""}
         <label>E-mail</label><input id="fEmail" type="email" autocomplete="email" required placeholder="voce@email.com">
         <label>Senha</label><div class="pw-wrap"><input id="fSenha" type="password" autocomplete="${mode==="criar"?"new-password":"current-password"}" required ${mode==="criar"?'minlength="8" placeholder="Crie uma senha forte"':""}></div>
-        ${mode==="criar" ? regrasHTML() : ""}
+        ${mode==="criar" ? confirmarHTML("fSenha2") + regrasHTML() : ""}
         <button class="btn main" id="fBtn">${mode==="criar" ? "Criar conta" : "Entrar"}</button>
       </form>
       <div id="fMsg">${msg}</div>
@@ -143,7 +152,7 @@ function screenLogin(mode="entrar", msg=""){
   const fi = $("fInstall"); if (fi) fi.onclick = ()=>showInstallHelp(true);
   authView.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>screenLogin(b.dataset.m));
   const f = $("fForgot"); if (f) f.onclick = screenForgot;
-  if (mode==="criar") ligarRegras("fSenha", "fBtn");
+  if (mode==="criar") ligarRegras("fSenha", "fBtn", "fSenha2");
   $("authForm").onsubmit = async e=>{
     e.preventDefault();
     const btn = $("fBtn"), out = $("fMsg");
@@ -152,6 +161,7 @@ function screenLogin(mode="entrar", msg=""){
     try{
       if (mode==="criar"){
         if (!senhaForte(senha)){ out.innerHTML = `<div class="err">A senha precisa cumprir todos os requisitos.</div>`; btn.disabled = false; return; }
+        if (!senhasIguais("fSenha", "fSenha2")){ out.innerHTML = `<div class="err">As duas senhas não são iguais.</div>`; btn.disabled = false; return; }
         const nomeU = $("fNome").value.trim();
         const { data, error } = await sb.auth.signUp({ email, password: senha,
           options: { data: { nome: nomeU }, emailRedirectTo: location.origin + location.pathname } });
@@ -197,11 +207,11 @@ function screenForgot(){
 }
 function screenNewPassword(){
   showAuth(`<div class="auth"><div class="logo">🔑</div><h2>Nova senha</h2><p class="s">Escolha uma senha nova para sua conta.</p>
-    <div class="card"><form id="np"><label>Nova senha</label><div class="pw-wrap"><input id="npS" type="password" minlength="8" required autocomplete="new-password"></div>${regrasHTML()}
+    <div class="card"><form id="np"><label>Nova senha</label><div class="pw-wrap"><input id="npS" type="password" minlength="8" required autocomplete="new-password"></div>${confirmarHTML("npS2")}${regrasHTML()}
     <button class="btn main" id="npB">Salvar senha</button></form><div id="npM"></div></div></div>`);
-  ligarRegras("npS", "npB");
+  ligarRegras("npS", "npB", "npS2");
   $("np").onsubmit = async e=>{
-    e.preventDefault(); if (!senhaForte($("npS").value)) return; $("npB").disabled = true;
+    e.preventDefault(); if (!senhaForte($("npS").value) || !senhasIguais("npS", "npS2")) return; $("npB").disabled = true;
     const { error } = await sb.auth.updateUser({ password: $("npS").value });
     if (error){ $("npM").innerHTML = `<div class="err">${esc(authError(error))}</div>`; $("npB").disabled = false; return; }
     toast("Senha atualizada"); afterLogin();
