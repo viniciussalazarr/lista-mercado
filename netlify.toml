@@ -1,0 +1,31 @@
+# Site estático: o Netlify publica a pasta raiz como está (sem build).
+[build]
+  publish = "."
+  command = ""
+
+# O service worker e o config precisam sempre da versão mais nova
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/config.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Arquivos do repositório que não fazem parte do site
+[[redirects]]
+  from = "/supabase/*"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/LEIA-ME.md"
+  to = "/index.html"
+  status = 404
+  force = true
