@@ -1198,7 +1198,7 @@ function ajustarSelo(){
   const f = document.getElementById("nl-badge-frame");
   const cs = f ? getComputedStyle(f) : null;
   const vis = !!f && cs.display !== "none" && cs.visibility !== "hidden" && f.getBoundingClientRect().height > 0;
-  const h = vis ? Math.ceil(f.getBoundingClientRect().height) : 0;
+  const h = vis ? Math.ceil(f.getBoundingClientRect().height) + 12 : 0;   // +12 de folga
   document.documentElement.style.setProperty("--selo", h + "px");
 }
 new MutationObserver(ajustarSelo).observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ["style","class"] });

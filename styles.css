@@ -243,6 +243,8 @@
   .bottom{padding-bottom:calc(14px + env(safe-area-inset-bottom) + var(--selo))}
   body{padding-bottom:calc(110px + var(--selo))}
   .toast{bottom:calc(96px + var(--selo))}
+  /* janelas que sobem de baixo: botões ficam acima do selo da Netlify */
+  .sheet{padding-bottom:calc(18px + env(safe-area-inset-bottom) + var(--selo))}
   /* selo do Netlify centralizado embaixo (a parte visível dele tem ~186px, a partir de 3px) */
   #nl-badge-frame{right:auto!important;left:calc(50% - 96px)!important}
 
@@ -294,6 +296,7 @@
     /* janelas: centralizadas em vez de subir de baixo */
     .sheet-bg{align-items:center}
     .sheet{border-radius:22px;max-width:560px;max-height:84vh;padding:22px 22px 20px}
+    .sheet-bg{padding-bottom:calc(var(--selo) + 16px)}
     .toast{bottom:calc(36px + var(--selo))}
     .install{display:none}
   }
