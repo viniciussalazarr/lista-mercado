@@ -1,5 +1,5 @@
 /* =====================================================================
-   Lista de Mercado — app web (PWA) com cadastro, casas compartilhadas,
+   OtaMarket — app web (PWA) com cadastro, casas compartilhadas,
    preços e leitura de cupom fiscal por foto.
    Back-end: Supabase (login, banco, tempo real, função "ler-cupom").
    ===================================================================== */
@@ -63,6 +63,8 @@ const COLORS = ["#1f8a4c","#3949ab","#c2410c","#7c3aed","#0e7490","#be185d","#4d
 const colorFor = id => { let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0))|0; return COLORS[Math.abs(h)%COLORS.length]; };
 const initials = n => (String(n||"?").trim().split(/\s+/).map(p=>p[0]).slice(0,2).join("") || "?").toUpperCase();
 
+const credito = () => `<p class="credit">${esc(CFG.NOME_APP||"OtaMarket")} · Desenvolvido por ${esc(CFG.AUTOR||"Vinicius Salazar")}</p>`;
+
 // ---------- estado ----------
 let session = null, me = null;          // me = {id, email, nome}
 let casas = [], casa = null, papel = "membro";
@@ -95,7 +97,7 @@ function screenSetup(){
 }
 
 function screenLogin(mode="entrar", msg=""){
-  const nome = CFG.NOME_APP || "Lista de Mercado";
+  const nome = CFG.NOME_APP || "OtaMarket";
   const convite = LS.get("convite", "");
   showAuth(`<div class="auth">
     <div class="logo">🛒</div><h2>${esc(nome)}</h2>
@@ -112,6 +114,7 @@ function screenLogin(mode="entrar", msg=""){
       ${mode==="entrar" ? `<button class="link" id="fForgot">Esqueci minha senha</button>` : ""}
     </div>
     ${isStandalone() ? "" : `<button class="link" id="fInstall">📲 Como colocar o app na tela inicial</button>`}
+    ${credito()}
     </div>`);
   const fi = $("fInstall"); if (fi) fi.onclick = ()=>showInstallHelp(true);
   authView.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>screenLogin(b.dataset.m));
@@ -594,7 +597,7 @@ async function shareText(t, okMsg){
 }
 function copyList(){
   const pend = state.items.filter(i=>i.need && !i.got);
-  let txt = "🛒 *Lista de mercado*\n";
+  let txt = "🛒 *Lista de mercado* (OtaMarket)\n";
   for (const c of CATS){
     const its = pend.filter(i=>i.cat===c.id).sort(byName);
     if (its.length) txt += `\n${c.em} *${c.nm}*\n` + its.map(i=>`• ${i.name}`).join("\n") + "\n";
@@ -843,7 +846,7 @@ $("menuBtn").onclick = ()=>{
     <button id="mInstall">📲 Instalar na tela inicial</button>
     <button class="danger" id="mClearAll">🗑 Apagar todos os itens</button>
     <button class="danger" id="mLogout">↩ Sair da conta (${esc(me.email)})</button>
-    </div><div class="acts"><button class="btn-ghost" id="mClose">Fechar</button></div>`);
+    </div><div class="acts"><button class="btn-ghost" id="mClose">Fechar</button></div>${credito()}`);
   const on = (id, fn)=>{ const b = $(id); if (b) b.onclick = fn; };
   on("mClose", closeSheet);
   on("mCasa", openCasaSheet);
@@ -912,7 +915,7 @@ async function openCasaSheet(){
     <div class="acts"><button class="btn-ghost" id="kClose">Fechar</button><button class="btn-ok" id="kSave">Salvar</button></div>
     ${dono ? `<button class="link" id="kNewCode">Gerar código novo (o atual para de funcionar)</button>` : `<button class="link" id="kLeave" style="color:#b42318">Sair desta lista</button>`}`);
   $("kClose").onclick = closeSheet;
-  $("kShare").onclick = ()=>shareText(`Entre na nossa lista de mercado 🛒\n${inviteLink()}\n\nSe pedir, o código é: ${casa.codigo}`, "Convite copiado");
+  $("kShare").onclick = ()=>shareText(`Entre na nossa lista de mercado no OtaMarket 🛒\n${inviteLink()}\n\nSe pedir, o código é: ${casa.codigo}`, "Convite copiado");
   $("kSave").onclick = async ()=>{
     const nm = $("kMe").value.trim();
     if (nm && nm !== me.nome){ await sb.from("membros").update({nome:nm}).eq("casa_id", casa.id).eq("user_id", me.id); me.nome = nm; }

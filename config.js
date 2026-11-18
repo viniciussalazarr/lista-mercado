@@ -9,7 +9,8 @@ window.APP_CONFIG = {
   SUPABASE_KEY: "sb_publishable_6jUWrZnMRkKi8zGgnHukxQ_2j2Y8t4c",
 
   // Nome que aparece no topo do app e na tela de login
-  NOME_APP: "Lista de Mercado",
+  NOME_APP: "OtaMarket",
+  AUTOR: "Vinicius Salazar",
 
   // Itens sugeridos quando alguém cria uma casa nova (pode editar à vontade).
   // Entram todos desmarcados; a pessoa marca o que falta.

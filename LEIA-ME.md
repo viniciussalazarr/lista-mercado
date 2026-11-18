@@ -1,4 +1,6 @@
-# 🛒 Lista de Mercado — app web com cadastro
+# 🛒 OtaMarket — lista de mercado com cadastro
+
+Desenvolvido por **Vinicius Salazar**.
 
 App para celular (instala na tela inicial, como um app), com:
 
