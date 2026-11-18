@@ -240,17 +240,17 @@
   .tour-dots span.on{background:var(--green);width:20px;border-radius:99px}
   /* espaço para o selo do Netlify (quando ele aparece) */
   :root{--selo:0px}
-  .bottom{padding-bottom:calc(14px + env(safe-area-inset-bottom) + var(--selo))}
-  body{padding-bottom:calc(110px + var(--selo))}
-  .toast{bottom:calc(96px + var(--selo))}
+  .bottom{padding-bottom:max(calc(14px + env(safe-area-inset-bottom)), var(--selo))}
+  body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom), var(--selo)))}
+  .toast{bottom:calc(84px + max(env(safe-area-inset-bottom), var(--selo)))}
   /* janelas que sobem de baixo: botões ficam acima do selo da Netlify */
-  .sheet{padding-bottom:calc(18px + env(safe-area-inset-bottom) + var(--selo))}
+  .sheet{padding-bottom:max(calc(18px + env(safe-area-inset-bottom)), var(--selo))}
   /* selo do Netlify centralizado embaixo (a parte visível dele tem ~186px, a partir de 3px) */
   #nl-badge-frame{right:auto!important;left:calc(50% - 96px)!important}
 
   /* ===================== computador / telas grandes ===================== */
   @media (min-width: 900px){
-    body{padding-bottom:calc(96px + var(--selo))}
+    body{padding-bottom:calc(84px + var(--selo))}
     .wrap{max-width:1180px;padding:0 28px}
     header{padding-top:22px}
     h1{font-size:28px}
@@ -296,8 +296,8 @@
     /* janelas: centralizadas em vez de subir de baixo */
     .sheet-bg{align-items:center}
     .sheet{border-radius:22px;max-width:560px;max-height:84vh;padding:22px 22px 20px}
-    .sheet-bg{padding-bottom:calc(var(--selo) + 16px)}
-    .toast{bottom:calc(36px + var(--selo))}
+    .sheet-bg{padding-bottom:max(16px, var(--selo))}
+    .toast{bottom:calc(24px + max(14px, var(--selo)))}
     .install{display:none}
   }
   @media (min-width: 1300px){
