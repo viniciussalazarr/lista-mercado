@@ -187,6 +187,7 @@ function authError(err){
   if (m.includes("already registered") || m.includes("already been registered")) return "Já existe uma conta com esse e-mail. Toque em Entrar.";
   if (m.includes("weak") || (m.includes("password") && (m.includes("should") || m.includes("characters") || m.includes("at least")))) return "Senha fraca: use pelo menos 8 caracteres, com letra maiúscula, minúscula e número.";
   if (m.includes("pwned") || m.includes("leaked") || m.includes("compromised")) return "Essa senha já apareceu em vazamentos na internet. Escolha outra.";
+  if (m.includes("email rate limit") || m.includes("sending") && m.includes("email")) return "Estamos com muitos cadastros agora e o e-mail de confirmação não pôde ser enviado. Tente de novo em alguns minutos.";
   if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas seguidas. Espere um pouco e tente de novo.";
   if (m.includes("failed to fetch") || m.includes("network")) return "Sem conexão com a internet.";
   return "Não deu certo: " + (err && err.message ? err.message : "erro desconhecido");
