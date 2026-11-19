@@ -145,6 +145,7 @@ function screenLogin(mode="entrar", msg=""){
       </form>
       <div id="fMsg">${msg}</div>
       ${mode==="entrar" ? `<button class="link" id="fForgot">Esqueci minha senha</button>` : ""}
+      ${mode==="entrar" && !convite ? `<p class="aviso-mudanca">🔁 Já usava o OtaMarket pelo endereço antigo? Entre com o <b>mesmo e-mail e senha</b>: suas listas continuam salvas.</p>` : ""}
     </div>
     ${isStandalone() ? "" : `<button class="link" id="fInstall">📲 Como colocar o app na tela inicial</button>`}
     ${credito()}
@@ -278,7 +279,7 @@ async function afterLogin(){
   }catch(e){}
   if (!user && !invalida){ const s2 = session || (await sb.auth.getSession()).data.session; user = s2 && s2.user; }
   if (!user){ screenLogin(); return; }
-  me = { id: user.id, email: user.email, nome: (user.user_metadata && user.user_metadata.nome) || "", tourVisto: !!(user.user_metadata && user.user_metadata.tour_visto) };
+  me = { id: user.id, email: user.email, nome: (user.user_metadata && user.user_metadata.nome) || "", tourVisto: !!(user.user_metadata && user.user_metadata.tour_visto), ultimaCasa: (user.user_metadata && user.user_metadata.ultima_casa) || null };
   // casas de que participo
   const { data: ms, error } = await sb.from("membros").select("casa_id,papel,nome,casas(id,nome,codigo)").eq("user_id", me.id);
   if (error){ showAuth(`<div class="auth"><div class="logo">⚠️</div><h2>Sem conexão</h2><p class="s">${esc(authError(error))}</p><button class="btn main" onclick="location.reload()">Tentar de novo</button></div>`); return; }
@@ -288,8 +289,14 @@ async function afterLogin(){
   if (convite && !casas.some(c=>c.codigo===convite)){ screenCasa(); return; }
   LS.del("convite");
   if (!casas.length){ screenCasa(); return; }
-  const want = LS.get("casa", null);
-  await openCasa(casas.find(c=>c.id===want) || casas[0]);
+  // qual lista abrir: a última deste aparelho → a última da conta (vale em qualquer aparelho/endereço)
+  // → a que tem mais itens (nunca cair numa lista vazia por acaso)
+  let alvo = casas.find(c=>c.id===LS.get("casa", null)) || casas.find(c=>c.id===me.ultimaCasa);
+  if (!alvo && casas.length > 1){
+    const qts = await Promise.all(casas.map(c=>sb.from("itens").select("id", { count:"exact", head:true }).eq("casa_id", c.id).then(r=>r.count||0, ()=>0)));
+    alvo = casas[qts.indexOf(Math.max(...qts))];
+  }
+  await openCasa(alvo || casas[0]);
 }
 
 async function logout(){
@@ -305,6 +312,7 @@ async function logout(){
 // =====================================================================
 async function openCasa(c){
   casa = c; papel = c.papel; LS.set("casa", c.id);
+  if (me && me.ultimaCasa !== c.id){ me.ultimaCasa = c.id; sb.auth.updateUser({ data: { ultima_casa: c.id } }).catch(()=>{}); }
   if (c.meuNome) me.nome = c.meuNome;
   showApp();
   $("title").textContent = "🛒 " + (casas.length>1 ? c.nome : (CFG.NOME_APP && CFG.NOME_APP.length<=18 ? CFG.NOME_APP : "Mercado"));
