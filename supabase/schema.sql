@@ -233,3 +233,6 @@ begin
 end $$;
 alter table public.itens   replica identity full;
 alter table public.compras replica identity full;
+
+-- a função ler-cupom (service_role) precisa registrar as leituras para o limite diário funcionar
+grant select, insert, delete on public.leituras to service_role;
