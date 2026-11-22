@@ -154,6 +154,12 @@ function screenLogin(mode="entrar", msg=""){
   authView.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>screenLogin(b.dataset.m));
   const f = $("fForgot"); if (f) f.onclick = screenForgot;
   if (mode==="criar") ligarRegras("fSenha", "fBtn", "fSenha2");
+  else { // no login também dá para ver a senha digitada
+    const inp = $("fSenha"), eye = document.createElement("button");
+    eye.type = "button"; eye.className = "pw-eye"; eye.textContent = "Mostrar"; eye.setAttribute("aria-label", "Mostrar senha");
+    eye.onclick = ()=>{ const t = inp.type==="password"; inp.type = t ? "text" : "password"; eye.textContent = t ? "Ocultar" : "Mostrar"; eye.setAttribute("aria-label", t ? "Ocultar senha" : "Mostrar senha"); inp.focus(); };
+    inp.parentNode.insertBefore(eye, inp.nextSibling);
+  }
   $("authForm").onsubmit = async e=>{
     e.preventDefault();
     const btn = $("fBtn"), out = $("fMsg");
