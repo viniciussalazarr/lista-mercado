@@ -829,8 +829,9 @@ function reviewScan(){
   const rowHTML = (e,k)=>{
     const q = e.un==="kg" ? `${e.qtd.toLocaleString("pt-BR",{maximumFractionDigits:3})} kg × ${brl(e.preco)}` : `${e.qtd} × ${brl(e.preco)}`;
     return `<div class="scan-row"><span class="sd">${esc(e.desc)}</span>
-      <select data-k="${k}"><option value="">➕ Novo: ${esc(e.itemId ? e.desc : e.nome)}</option>${opts.map(i=>`<option value="${esc(i.id)}" ${i.id===e.itemId?"selected":""}>${esc(i.name)}</option>`).join("")}</select>
+      <select data-k="${k}"><option value="">➕ Novo item…</option>${opts.map(i=>`<option value="${esc(i.id)}" ${i.id===e.itemId?"selected":""}>${esc(i.name)}</option>`).join("")}</select>
       <span class="st">${brl(e.total)}</span>
+      <input class="sn" data-n="${k}" value="${esc(e.nome || e.desc)}" maxlength="80" placeholder="Nome do item novo" ${e.itemId ? "hidden" : ""}>
       <span class="sq">${q}${e.desconto?` · desc. ${brl(e.desconto)}`:""} · <button class="sx" data-rm="${k}">remover</button></span></div>`;
   };
   openSheet(`<h3>Confira a compra</h3>
@@ -838,7 +839,7 @@ function reviewScan(){
     ${dup ? `<div class="warn">⚠️ Parece que essa compra já foi lançada (${esc(dup.loja||"")}, ${fdate(dup.ts)}, ${brl(dup.total)}).</div>` : ""}
     ${bate ? `<div class="ok">✓ A soma dos itens confere com o total do cupom.</div>` : `<div class="warn">⚠️ A soma dos itens (${brl(soma)}) não bate com o total do cupom (${brl(d.total)}). Confira se faltou ou sobrou algum item.</div>`}
     ${d.duvidas.length ? `<div class="warn">Leitura duvidosa: ${d.duvidas.map(esc).join(", ")}</div>` : ""}
-    <p class="note" style="margin:6px 0">Cada linha do cupom foi ligada a um item da sua lista. Troque no seletor se algo estiver errado.</p>
+    <p class="note" style="margin:6px 0">Cada linha do cupom foi ligada a um item da sua lista. Troque no seletor se algo estiver errado. Item novo? Corrija o nome no campo logo abaixo.</p>
     <div id="scRows">${d.itens.map(rowHTML).join("")}</div>
     <label class="chk"><input type="checkbox" id="scClear" checked> Tirar esses itens da lista de faltando</label>
     <div class="acts"><button class="btn-ghost" id="scCancel">Descartar</button><button class="btn-ok" id="scSave">Salvar compra</button></div>`);
@@ -847,6 +848,13 @@ function reviewScan(){
     const sel = ev.target.closest("select[data-k]"); if (!sel) return;
     const e = d.itens[+sel.dataset.k], it = state.items.find(i=>i.id===sel.value);
     if (it){ e.itemId = it.id; e.nome = it.name; e.cat = it.cat; } else e.itemId = null;
+    const nm = $("scRows").querySelector(`[data-n="${sel.dataset.k}"]`);
+    nm.hidden = !!it; if (!it){ nm.focus(); nm.select(); }
+  });
+  // item novo: dá para corrigir o nome que a leitura entendeu (ex.: "Vela" → "Vinho verde")
+  $("scRows").addEventListener("input", ev=>{
+    const nm = ev.target.closest("input[data-n]"); if (!nm) return;
+    d.itens[+nm.dataset.n].nome = nm.value;
   });
   $("scRows").addEventListener("click", ev=>{
     const b = ev.target.closest("[data-rm]"); if (!b) return;
@@ -860,6 +868,7 @@ async function saveScan(clearNeed){
   const novos = [], mudados = [];
   for (const e of d.itens){
     if (!e.itemId){
+      e.nome = cap((e.nome || "").trim() || e.desc);
       const ex = state.items.find(i=>norm(i.name)===norm(e.nome));
       if (ex){ e.itemId = ex.id; e.cat = ex.cat; }
       else { const it = {id:uuid(), name:e.nome, cat:e.cat, need:false, got:false}; state.items.push(it); novos.push(it); e.itemId = it.id; }
