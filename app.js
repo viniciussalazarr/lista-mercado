@@ -241,8 +241,10 @@ function screenCasa(msg=""){
         <div id="cEntrar" ${convite?"":"hidden"}><label>Código de convite</label><input id="cCod" maxlength="12" value="${esc(convite)}" placeholder="Ex.: K7M2QX" style="text-transform:uppercase;letter-spacing:.15em;font-family:ui-monospace,monospace"></div>
         <button class="btn main" id="cBtn">${convite?"Entrar na lista":"Criar lista"}</button>
       </form><div id="cMsg">${msg}</div>
+      ${casa ? `<button class="link" id="cBack">← Voltar para “${esc(casa.nome)}”</button>` : ""}
       <button class="link" id="cOut">Sair da conta</button>
     </div></div>`);
+  if (casa) $("cBack").onclick = ()=>{ showApp(); render(); };
   let modo = convite ? "entrar" : "nova";
   authView.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
     modo = b.dataset.m;
@@ -1050,7 +1052,7 @@ async function openCasaSheet(){
     <label>Pessoas (${membros.length})</label>
     <div>${membros.map(m=>`<div class="mem"><span class="av" style="background:${colorFor(m.user_id)}">${esc(initials(m.nome))}</span><span class="nm">${esc(m.nome||"Sem nome")}${m.user_id===me.id?" <small>(você)</small>":""}<br><small>${m.papel==="dono"?"Dono":"Membro"}</small></span>${dono && m.user_id!==me.id ? `<button data-rmuser="${esc(m.user_id)}">Remover</button>` : ""}</div>`).join("")}</div>
     <div class="acts"><button class="btn-ghost" id="kClose">Fechar</button><button class="btn-ok" id="kSave">Salvar</button></div>
-    ${dono ? `<button class="link" id="kNewCode">Gerar código novo (o atual para de funcionar)</button>` : `<button class="link" id="kLeave" style="color:#b42318">Sair desta lista</button>`}`);
+    ${dono ? `<button class="link" id="kNewCode">Gerar código novo (o atual para de funcionar)</button><button class="link" id="kDel" style="color:#b42318">Apagar esta lista</button>` : `<button class="link" id="kLeave" style="color:#b42318">Sair desta lista</button>`}`);
   $("kClose").onclick = closeSheet;
   $("kShare").onclick = ()=>shareText(`Entre na nossa lista de mercado no OtaMarket 🛒\n${inviteLink()}\n\nSe pedir, o código é: ${casa.codigo}`, "Convite copiado");
   $("kSave").onclick = async ()=>{
@@ -1066,6 +1068,21 @@ async function openCasaSheet(){
   const nc = $("kNewCode"); if (nc) nc.onclick = async ()=>{
     const r = await sb.rpc("trocar_codigo", { p_casa: casa.id });
     if (r.error) toast("Não consegui trocar o código"); else { casa.codigo = r.data; openCasaSheet(); }
+  };
+  const dl = $("kDel"); if (dl) dl.onclick = ()=>{
+    const outros = membros.length - 1;
+    openSheet(`<h3>Apagar “${esc(casa.nome)}”?</h3>
+      <p style="margin:0;line-height:1.45">Os itens, as notas e os preços desta lista serão apagados${outros ? ` <b>também para as outras ${outros} pessoa(s)</b> que participam dela` : ""}. <b>Não dá para desfazer.</b></p>
+      <div class="acts"><button class="btn-ghost" id="dNo">Cancelar</button><button class="btn-ok" id="dYes" style="background:#b42318">Apagar lista</button></div>`);
+    $("dNo").onclick = ()=>openCasaSheet();
+    $("dYes").onclick = async ()=>{
+      $("dYes").disabled = true;
+      const r = await sb.rpc("apagar_casa", { p_casa: casa.id });
+      if (r.error){ $("dYes").disabled = false; return toast("Não consegui apagar a lista"); }
+      closeSheet(); LS.del("casa"); LS.del("cache."+casa.id);
+      if (me){ me.ultimaCasa = null; sb.auth.updateUser({ data: { ultima_casa: null } }).catch(()=>{}); }
+      casa = null; toast("Lista apagada"); afterLogin();
+    };
   };
   const lv = $("kLeave"); if (lv) lv.onclick = async ()=>{
     const r = await sb.from("membros").delete().eq("casa_id", casa.id).eq("user_id", me.id);

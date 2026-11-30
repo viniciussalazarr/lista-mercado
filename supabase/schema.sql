@@ -236,3 +236,13 @@ alter table public.compras replica identity full;
 
 -- a função ler-cupom (service_role) precisa registrar as leituras para o limite diário funcionar
 grant select, insert, delete on public.leituras to service_role;
+
+-- apagar uma lista inteira (só o dono). Itens, compras, membros e histórico vão junto (on delete cascade).
+create or replace function public.apagar_casa(p_casa uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_dono(p_casa) then raise exception 'Só o dono pode apagar a lista'; end if;
+  delete from public.casas where id = p_casa;
+end $$;
+revoke all on function public.apagar_casa(uuid) from public, anon;
+grant execute on function public.apagar_casa(uuid) to authenticated;
